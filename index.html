@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Contact Form</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0b0f17;
+      color: white;
+      padding: 30px;
+    }
+
+    .container {
+      max-width: 400px;
+      margin: 40px auto;
+      padding: 25px;
+      background: #141b26;
+      border-radius: 12px;
+    }
+
+    input, textarea, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #303b4c;
+    }
+
+    input, textarea {
+      background: #0b0f17;
+      color: white;
+    }
+
+    button {
+      background: #4f8cff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    #status {
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>Contact Form</h2>
+
+  <form id="contactForm">
+
+    <input
+      type="text"
+      id="name"
+      placeholder="Your name"
+      required
+    >
+
+    <input
+      type="email"
+      id="email"
+      placeholder="Your email"
+      required
+    >
+
+    <textarea
+      id="message"
+      placeholder="Your message"
+      rows="4"
+    ></textarea>
+
+    <button type="submit" id="submitBtn">
+      Submit
+    </button>
+
+    <p id="status"></p>
+
+  </form>
+
+</div>
+
+<script>
+
+const form = document.getElementById("contactForm");
+
+form.addEventListener("submit", async function(e) {
+
+  e.preventDefault();
+
+  const button = document.getElementById("submitBtn");
+  const status = document.getElementById("status");
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+
+    const response = await fetch(
+      "/.netlify/functions/submit-form",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+          name: document.getElementById("name").value.trim(),
+
+          email: document.getElementById("email").value.trim(),
+
+          message: document.getElementById("message").value.trim()
+
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Submission failed");
+    }
+
+    status.style.color = "#4ade80";
+    status.textContent = "Successfully submitted!";
+
+    form.reset();
+
+  } catch(error) {
+
+    status.style.color = "#ff6464";
+    status.textContent = error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "Submit";
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
