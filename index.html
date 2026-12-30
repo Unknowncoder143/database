@@ -1,104 +1,145 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <title>Contact Form</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <style>
-    body {
-      font-family: Arial;
-      background: #0b0f17;
-      color: white;
-      padding: 30px;
-    }
+<title>Contact Form</title>
 
-    .container {
-      max-width: 400px;
-      margin: 40px auto;
-      padding: 25px;
-      background: #141b26;
-      border-radius: 12px;
-    }
+<style>
 
-    input, textarea, button {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 13px;
-      margin: 10px 0;
-      border-radius: 6px;
-      border: 1px solid #303b4c;
-    }
+* {
+  box-sizing: border-box;
+}
 
-    input, textarea {
-      background: #0b0f17;
-      color: white;
-    }
+body {
+  margin: 0;
+  padding: 25px;
+  font-family: Arial, sans-serif;
+  background: #0b0f17;
+  color: white;
+}
 
-    button {
-      background: #4f8cff;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
+.container {
+  max-width: 430px;
+  margin: 50px auto;
+  padding: 25px;
+  background: #141b26;
+  border-radius: 14px;
+}
 
-    #status {
-      text-align: center;
-    }
-  </style>
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 15px;
+  border: 1px solid #303b4c;
+  border-radius: 7px;
+  background: #0b0f17;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus, textarea:focus {
+  border-color: #4f8cff;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  background: #4f8cff;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#status {
+  text-align: center;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+
+</style>
 </head>
 
 <body>
 
 <div class="container">
 
-  <h2>Contact Form</h2>
+<h2>Contact Us</h2>
 
-  <form id="contactForm">
+<form id="contactForm">
 
-    <input
-      type="text"
-      id="name"
-      placeholder="Your name"
-      required
-    >
+<input
+  type="text"
+  id="name"
+  placeholder="Your Name"
+  maxlength="100"
+  required
+>
 
-    <input
-      type="email"
-      id="email"
-      placeholder="Your email"
-      required
-    >
+<input
+  type="email"
+  id="email"
+  placeholder="Your Email"
+  maxlength="254"
+  required
+>
 
-    <textarea
-      id="message"
-      placeholder="Your message"
-      rows="4"
-    ></textarea>
+<textarea
+  id="message"
+  placeholder="Your Message"
+  rows="5"
+  maxlength="5000"
+></textarea>
 
-    <button type="submit" id="submitBtn">
-      Submit
-    </button>
+<button type="submit" id="submitBtn">
+  Submit
+</button>
 
-    <p id="status"></p>
+<p id="status" role="status" aria-live="polite"></p>
 
-  </form>
+</form>
 
 </div>
 
 <script>
 
 const form = document.getElementById("contactForm");
+const button = document.getElementById("submitBtn");
+const statusText = document.getElementById("status");
 
 form.addEventListener("submit", async function(e) {
 
   e.preventDefault();
 
-  const button = document.getElementById("submitBtn");
-  const status = document.getElementById("status");
-
   button.disabled = true;
   button.textContent = "Submitting...";
+  statusText.textContent = "";
+
+  const formData = {
+    name: document.getElementById("name").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    message: document.getElementById("message").value.trim()
+  };
 
   try {
 
@@ -111,33 +152,39 @@ form.addEventListener("submit", async function(e) {
           "Content-Type": "application/json"
         },
 
-        body: JSON.stringify({
-
-          name: document.getElementById("name").value.trim(),
-
-          email: document.getElementById("email").value.trim(),
-
-          message: document.getElementById("message").value.trim()
-
-        })
+        body: JSON.stringify(formData)
       }
     );
 
-    const result = await response.json();
+    // Read response safely
+    const raw = await response.text();
+
+    let result;
+
+    try {
+      result = JSON.parse(raw);
+    } catch {
+      throw new Error(
+        "Invalid response from Netlify. HTTP " +
+        response.status + ". Check your function deployment."
+      );
+    }
 
     if (!response.ok) {
       throw new Error(result.error || "Submission failed");
     }
 
-    status.style.color = "#4ade80";
-    status.textContent = "Successfully submitted!";
+    statusText.style.color = "#4ade80";
+    statusText.textContent = "Your message was submitted successfully!";
 
     form.reset();
 
   } catch(error) {
 
-    status.style.color = "#ff6464";
-    status.textContent = error.message;
+    console.error("Form error:", error);
+
+    statusText.style.color = "#ff6464";
+    statusText.textContent = error.message;
 
   } finally {
 
