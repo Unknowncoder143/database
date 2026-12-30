@@ -1,26 +1,24 @@
 
 export default async (req) => {
 
-  // Only accept POST
+  // Allow POST requests only
   if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: "Method not allowed" }),
-      {
-        status: 405,
-        headers: { "Content-Type": "application/json" }
-      }
+    return Response.json(
+      { error: "Method not allowed" },
+      { status: 405 }
     );
   }
 
   try {
 
-    const {
-      name,
-      email,
-      message
-    } = await req.json();
+    // Read form data
+    const body = await req.json();
 
-    // Validate input
+    const name = body.name;
+    const email = body.email;
+    const message = body.message ?? "";
+
+    // Validate fields
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
@@ -31,22 +29,30 @@ export default async (req) => {
       email.length > 254 ||
       message.length > 5000
     ) {
-      return new Response(
-        JSON.stringify({ error: "Invalid form data" }),
+      return Response.json(
+        { error: "Please enter valid form details." },
         { status: 400 }
       );
     }
 
-    // Server-side environment variables
+    // Get Supabase credentials
     const SUPABASE_URL = process.env.SUPABASE_URL;
-    const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const SUPABASE_KEY =
+      process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!SUPABASE_URL || !SUPABASE_KEY) {
-      throw new Error("Supabase environment variables missing");
+
+      console.error("Supabase environment variables missing");
+
+      return Response.json(
+        { error: "Server configuration error." },
+        { status: 500 }
+      );
+
     }
 
-    // Insert into Supabase
-    const response = await fetch(
+    // Save data to Supabase
+    const dbResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/form_submissions`,
       {
         method: "POST",
@@ -66,37 +72,31 @@ export default async (req) => {
       }
     );
 
-    if (!response.ok) {
-      const error = await response.text();
-      console.error("Supabase error:", error);
+    if (!dbResponse.ok) {
 
-      return new Response(
-        JSON.stringify({ error: "Database submission failed" }),
+      const dbError = await dbResponse.text();
+
+      console.error("Supabase error:", dbError);
+
+      return Response.json(
+        { error: "Could not save your submission." },
         { status: 500 }
       );
+
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: "Form submitted successfully"
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json"
-        }
-      }
-    );
+    // Success response
+    return Response.json({
+      success: true,
+      message: "Form submitted successfully!"
+    });
 
-  } catch (error) {
+  } catch(error) {
 
-    console.error(error);
+    console.error("Function error:", error);
 
-    return new Response(
-      JSON.stringify({
-        error: "Something went wrong"
-      }),
+    return Response.json(
+      { error: "Something went wrong. Please try again." },
       { status: 500 }
     );
 
